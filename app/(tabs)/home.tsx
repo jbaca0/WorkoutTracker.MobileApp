@@ -17,6 +17,7 @@ import { WorkoutTemplateService } from '../../src/Services/WorkoutTemplateServic
 import GetTodaysWorkoutResponse from '../../src/DataTransferObjects/Responses/WorkoutPlan/GetTodaysWorkoutResponse';
 import WorkoutPlan from '../../src/Domain/WorkoutPlan';
 import { Colors } from '../../src/Theme/colors';
+import FeedbackModal from '../../src/Components/FeedbackModal';
 
 export default function HomeScreen() {
     const { user, logout } = useAuth();
@@ -27,6 +28,7 @@ export default function HomeScreen() {
     const [todaysWorkout, setTodaysWorkout] = useState<GetTodaysWorkoutResponse | null>(null);
     const [plans, setPlans] = useState<WorkoutPlan[]>([]);
     const [startingScheduled, setStartingScheduled] = useState(false);
+    const [showFeedback, setShowFeedback] = useState(false);
 
     useFocusEffect(
         useCallback(() => {
@@ -77,6 +79,9 @@ export default function HomeScreen() {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.topBar}>
+                <Pressable style={styles.topBarButton} onPress={() => setShowFeedback(true)}>
+                    <Text style={styles.feedbackText}>Send Feedback</Text>
+                </Pressable>
                 <Pressable style={styles.logoutButton} onPress={logout}>
                     <Text style={styles.logoutText}>Log Out</Text>
                 </Pressable>
@@ -159,6 +164,8 @@ export default function HomeScreen() {
                     </Pressable>
                 )}
             </View>
+
+            <FeedbackModal visible={showFeedback} onClose={() => setShowFeedback(false)} />
         </SafeAreaView>
     );
 }
@@ -169,9 +176,18 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
     },
     topBar: {
-        alignItems: 'flex-end',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
         paddingHorizontal: 16,
         paddingTop: 8,
+    },
+    topBarButton: {
+        padding: 8,
+    },
+    feedbackText: {
+        color: Colors.primary,
+        fontSize: 14,
     },
     logoutButton: {
         padding: 8,
