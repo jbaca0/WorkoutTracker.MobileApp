@@ -330,7 +330,7 @@ export default function PlansScreen() {
                                     </Text>
                                     {recommendation && (
                                         <Text style={styles.planDaysSummary}>
-                                            Today's recommendation: {recommendation.Weight} lbs × {recommendation.Reps} reps
+                                            Today&apos;s recommendation: {recommendation.Weight} lbs × {recommendation.Reps} reps
                                         </Text>
                                     )}
                                     <View style={styles.progressBarTrack}>

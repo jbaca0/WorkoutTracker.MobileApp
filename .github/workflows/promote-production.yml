@@ -1,0 +1,70 @@
+# Run by hand: Actions -> Promote to production -> Run workflow.
+# Builds the production app from the same commit as a dev build you have tried.
+# It is a new build, not the same file, because the bundle ID and server address
+# are baked into each app.
+
+name: Promote to production
+run-name: "Promote dev build ${{ inputs.build_number }} to production"
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Dev build number shown in TestFlight, e.g. 12 for "1.0.0 (12)"'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-production
+
+jobs:
+  check:
+    name: Check the chosen build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.find.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Find the commit behind the dev build
+        id: find
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: dev
+          GH_TOKEN: ${{ github.token }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: bash .github/scripts/find-dev-build.sh
+
+  deploy-production:
+    name: Send production app to TestFlight
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start the EAS build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: production
+        run: npx --yes eas-cli@28.5.0 build --platform ios --profile production --auto-submit --non-interactive --no-wait

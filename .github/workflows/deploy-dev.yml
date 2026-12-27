@@ -1,0 +1,68 @@
+# Pull request into main: lint, type check, test and bundle.
+# Push to main:           the same checks, then EAS builds the dev app and sends it to TestFlight.
+#
+# Production is never touched here. See promote-production.yml and DEPLOYMENT.md.
+
+name: Test and deploy to dev
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    # Each deploy uses one of the 15 free iOS builds a month, so skip changes
+    # that cannot affect the app.
+    paths-ignore: ['**.md', 'src/__tests__/**', '.github/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test -- --ci
+
+      # Catches broken imports and config without spending an EAS build.
+      - name: Bundle the app
+        run: npx expo export --platform ios --output-dir "$RUNNER_TEMP/bundle"
+
+  deploy-dev:
+    name: Send dev app to TestFlight
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # --no-wait: EAS builds and submits on its own servers. A green check here means
+      # the build was queued; its result is on expo.dev.
+      - name: Start the EAS build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: dev
+        run: npx --yes eas-cli@28.5.0 build --platform ios --profile dev --auto-submit --non-interactive --no-wait

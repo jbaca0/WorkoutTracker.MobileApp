@@ -1,0 +1,34 @@
+{
+  "cli": {
+    "version": ">=28.5.0",
+    "appVersionSource": "remote",
+    "requireCommit": true
+  },
+  "build": {
+    "dev": {
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "dev",
+        "EXPO_PUBLIC_SERVER_URL": "https://workouttracker-server-bdhcbvhgbaevgtck.westus2-01.azurewebsites.net"
+      }
+    },
+    "production": {
+      "distribution": "store",
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "production"
+      }
+    }
+  },
+  "submit": {
+    "dev": {
+      "ios": {}
+    },
+    "production": {
+      "ios": {}
+    }
+  }
+}
