@@ -12,7 +12,7 @@ describe('useDebounce', () => {
 
     it('does not update before the delay elapses', () => {
         const { result, rerender } = renderHook(
-            ({ value }) => useDebounce(value, 300),
+            ({ value }: { value: string }) => useDebounce(value, 300),
             { initialProps: { value: 'hello' } }
         );
         rerender({ value: 'world' });
@@ -22,7 +22,7 @@ describe('useDebounce', () => {
 
     it('updates after the delay elapses', () => {
         const { result, rerender } = renderHook(
-            ({ value }) => useDebounce(value, 300),
+            ({ value }: { value: string }) => useDebounce(value, 300),
             { initialProps: { value: 'hello' } }
         );
         rerender({ value: 'world' });
@@ -32,7 +32,7 @@ describe('useDebounce', () => {
 
     it('resets the timer when value changes rapidly', () => {
         const { result, rerender } = renderHook(
-            ({ value }) => useDebounce(value, 300),
+            ({ value }: { value: string }) => useDebounce(value, 300),
             { initialProps: { value: 'a' } }
         );
         rerender({ value: 'b' });

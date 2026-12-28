@@ -123,7 +123,7 @@ const ExerciseComponent: React.FC<ExerciseProps> = ({ exercise, onChange, onSetC
                     ))}
                 </View>
             ) : (
-                <Text style={styles.emptyText}>No sets added yet. Tap "+ Add Set" to get started.</Text>
+                <Text style={styles.emptyText}>No sets added yet. Tap &quot;+ Add Set&quot; to get started.</Text>
             )}
         </View>
     );

@@ -68,11 +68,19 @@ Point the app at a server with `EXPO_PUBLIC_SERVER_URL`:
 Machine-local overrides and anything resembling a credential belong in `.env.local`, which is
 gitignored.
 
+## Deployment
+
+Merging to `main` sends the dev app to TestFlight; production is promoted by hand. See
+[DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Device builds
 
 ```bash
+npx expo prebuild --platform ios --clean
 npx expo run:ios --device --configuration Release
 ```
+
+This installs the dev app (`WT Dev`). Run the prebuild step again whenever `app.config.ts` changes.
 
 Needs a paired iPhone and an Apple development team for signing. Expo rewrites
 `DEVELOPMENT_TEAM` into the `.pbxproj` after each build, which can stop it from regenerating an
