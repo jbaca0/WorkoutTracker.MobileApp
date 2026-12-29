@@ -10,8 +10,8 @@ import {
     KeyboardAvoidingView,
     Platform,
 } from 'react-native';
-import { usePathname } from 'expo-router';
 import FullScreenModal from './FullScreenModal';
+import { FeedbackArea, FeedbackAreaLabels } from '../Enums/FeedbackArea';
 import { FeedbackType, FeedbackTypeLabels, FeedbackTypeShortLabels } from '../Enums/FeedbackType';
 import { FeedbackService } from '../Services/FeedbackService';
 import { getDeviceContext } from '../Utils/deviceContext';
@@ -22,6 +22,7 @@ import { useNotification } from '../Hooks/useNotification';
 const MaxBodyLength = 2000;
 
 const TypeOptions = [FeedbackType.Bug, FeedbackType.Idea, FeedbackType.Other];
+const AreaOptions = Object.values(FeedbackArea);
 
 interface FeedbackModalProps {
     visible: boolean;
@@ -30,16 +31,20 @@ interface FeedbackModalProps {
 
 const FeedbackModal: React.FC<FeedbackModalProps> = ({ visible, onClose }) => {
     const { showError, showSuccess } = useNotification();
-    const screen = usePathname();
 
     const [type, setType] = useState<FeedbackType>(FeedbackType.Bug);
+    // Starts unset: a default would be left in place and misfile the feedback.
+    const [area, setArea] = useState<FeedbackArea | null>(null);
     const [body, setBody] = useState('');
+    const [areaError, setAreaError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     function reset() {
         setType(FeedbackType.Bug);
+        setArea(null);
         setBody('');
+        setAreaError(null);
         setError(null);
         setSubmitting(false);
     }
@@ -49,23 +54,28 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ visible, onClose }) => {
         onClose();
     }
 
+    function handleSelectArea(selected: FeedbackArea) {
+        setArea(selected);
+        setAreaError(null);
+    }
+
     function handleChangeBody(text: string) {
         setBody(text);
         if (error) setError(null);
     }
 
     async function handleSubmit() {
-        if (!body.trim()) {
-            setError('Please describe what happened first.');
-            return;
-        }
+        const bodyMissing = !body.trim();
+        if (area === null) setAreaError('Please choose a part of the app.');
+        if (bodyMissing) setError('Please describe what happened first.');
+        if (area === null || bodyMissing) return;
 
         setSubmitting(true);
         try {
             await FeedbackService.submitFeedback({
                 body: body.trim(),
                 type,
-                screen,
+                screen: area,
                 ...getDeviceContext(),
             });
             showSuccess('Thanks — your feedback was sent.');
@@ -119,6 +129,28 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ visible, onClose }) => {
                     </View>
                     <Text style={styles.typeHint}>{FeedbackTypeLabels[type]}</Text>
 
+                    <Text style={styles.label}>Which part of the app is this about?</Text>
+                    <View style={styles.areaRow}>
+                        {AreaOptions.map(option => {
+                            const selected = option === area;
+                            return (
+                                <Pressable
+                                    key={option}
+                                    onPress={() => handleSelectArea(option)}
+                                    disabled={submitting}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ checked: selected, disabled: submitting }}
+                                    style={[styles.typePill, selected && styles.typePillSelected]}
+                                >
+                                    <Text style={[styles.typePillText, selected && styles.typePillTextSelected]}>
+                                        {FeedbackAreaLabels[option]}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                    {areaError ? <Text style={styles.areaErrorText}>{areaError}</Text> : null}
+
                     <Text style={styles.label}>Tell us what happened</Text>
                     <TextInput
                         style={[styles.input, error ? styles.inputError : null]}
@@ -134,7 +166,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ visible, onClose }) => {
                     <View style={styles.metaRow}>
                         {error
                             ? <Text style={styles.errorText}>{error}</Text>
-                            : <Text style={styles.hintText}>Your app version and screen are attached automatically.</Text>}
+                            : <Text style={styles.hintText}>Your app and device versions are attached automatically.</Text>}
                         <Text style={styles.counter}>{body.length}/{MaxBodyLength}</Text>
                     </View>
                 </ScrollView>
@@ -161,6 +193,7 @@ const styles = StyleSheet.create({
     content: { padding: 16 },
     label: { color: Colors.text, fontSize: 15, fontWeight: '600', marginBottom: 8, marginTop: 8 },
     typeRow: { flexDirection: 'row', gap: 8 },
+    areaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
     typePill: {
         paddingVertical: 8,
         paddingHorizontal: 16,
@@ -192,6 +225,7 @@ const styles = StyleSheet.create({
         gap: 12,
     },
     errorText: { color: Colors.error, fontSize: 13, flex: 1 },
+    areaErrorText: { color: Colors.error, fontSize: 13, marginBottom: 8 },
     hintText: { color: Colors.textSecondary, fontSize: 13, flex: 1 },
     counter: { color: Colors.textSecondary, fontSize: 13 },
 });

@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { FeedbackArea, FeedbackAreaLabels } from '../Enums/FeedbackArea';
 import { FeedbackType } from '../Enums/FeedbackType';
 
 jest.mock('../Services/FeedbackService', () => ({
@@ -10,10 +11,6 @@ const mockShowError = jest.fn();
 const mockShowSuccess = jest.fn();
 jest.mock('../Hooks/useNotification', () => ({
     useNotification: () => ({ showError: mockShowError, showSuccess: mockShowSuccess }),
-}));
-
-jest.mock('expo-router', () => ({
-    usePathname: () => '/home',
 }));
 
 jest.mock('expo-constants', () => ({
@@ -49,6 +46,10 @@ const bodyInput = () =>
 const sendButton = () => screen.getByText('Send');
 const cancelButton = () => screen.getByText('Cancel');
 
+const areaOption = (area: FeedbackArea) =>
+    screen.getByRole('radio', { name: FeedbackAreaLabels[area] });
+const pickArea = (area = FeedbackArea.Workout) => fireEvent.press(areaOption(area));
+
 async function pressSend() {
     await act(async () => {
         fireEvent.press(sendButton());
@@ -78,11 +79,19 @@ describe('FeedbackModal', () => {
             expect(screen.getByText('Other')).toBeOnTheScreen();
         });
 
+        it('offers every area with none selected', () => {
+            render(<FeedbackModal visible onClose={jest.fn()} />);
+
+            for (const area of Object.values(FeedbackArea)) {
+                expect(areaOption(area)).not.toBeChecked();
+            }
+        });
+
         it('says that context is attached automatically', () => {
             render(<FeedbackModal visible onClose={jest.fn()} />);
 
             expect(
-                screen.getByText('Your app version and screen are attached automatically.')
+                screen.getByText('Your app and device versions are attached automatically.')
             ).toBeOnTheScreen();
         });
     });
@@ -107,6 +116,27 @@ describe('FeedbackModal', () => {
             expect(submitFeedback).not.toHaveBeenCalled();
         });
 
+        it('refuses to submit until an area is chosen, keeping the text', async () => {
+            render(<FeedbackModal visible onClose={jest.fn()} />);
+            fireEvent.changeText(bodyInput(), 'something is broken');
+
+            await pressSend();
+
+            expect(screen.getByText('Please choose a part of the app.')).toBeOnTheScreen();
+            expect(submitFeedback).not.toHaveBeenCalled();
+            expect(bodyInput().props.value).toBe('something is broken');
+        });
+
+        it('clears the area error once an area is chosen', async () => {
+            render(<FeedbackModal visible onClose={jest.fn()} />);
+            await pressSend();
+
+            pickArea();
+
+            expect(screen.queryByText('Please choose a part of the app.')).toBeNull();
+            expect(areaOption(FeedbackArea.Workout)).toBeChecked();
+        });
+
         it('clears the error once the user starts typing', async () => {
             render(<FeedbackModal visible onClose={jest.fn()} />);
             await pressSend();
@@ -120,6 +150,7 @@ describe('FeedbackModal', () => {
     describe('submitting', () => {
         it('sends the trimmed body with the selected type and context', async () => {
             render(<FeedbackModal visible onClose={jest.fn()} />);
+            pickArea();
             fireEvent.changeText(bodyInput(), '  the target column disappears  ');
 
             await pressSend();
@@ -127,16 +158,31 @@ describe('FeedbackModal', () => {
             expect(submitFeedback).toHaveBeenCalledWith({
                 body: 'the target column disappears',
                 type: FeedbackType.Bug,
-                screen: '/home',
+                screen: 'workout',
                 appVersion: '1.0.0',
                 platform: expect.any(String),
                 osVersion: undefined,
             });
         });
 
+        it('sends the last area the user picked', async () => {
+            render(<FeedbackModal visible onClose={jest.fn()} />);
+            pickArea(FeedbackArea.Plans);
+            pickArea(FeedbackArea.History);
+            fireEvent.changeText(bodyInput(), 'something is broken');
+
+            await pressSend();
+
+            expect(areaOption(FeedbackArea.Plans)).not.toBeChecked();
+            expect(submitFeedback).toHaveBeenCalledWith(
+                expect.objectContaining({ screen: 'history' })
+            );
+        });
+
         it('sends the type the user picked', async () => {
             render(<FeedbackModal visible onClose={jest.fn()} />);
             fireEvent.press(screen.getByText('Idea'));
+            pickArea();
             fireEvent.changeText(bodyInput(), 'add a rest timer preset');
 
             await pressSend();
@@ -149,6 +195,7 @@ describe('FeedbackModal', () => {
         it('confirms and closes once the feedback is sent', async () => {
             const onClose = jest.fn();
             render(<FeedbackModal visible onClose={onClose} />);
+            pickArea();
             fireEvent.changeText(bodyInput(), 'something is broken');
 
             await pressSend();
@@ -161,6 +208,7 @@ describe('FeedbackModal', () => {
             submitFeedback.mockRejectedValue(new Error('429'));
             const onClose = jest.fn();
             render(<FeedbackModal visible onClose={onClose} />);
+            pickArea();
             fireEvent.changeText(bodyInput(), 'something is broken');
 
             await pressSend();
@@ -181,6 +229,15 @@ describe('FeedbackModal', () => {
 
             expect(onClose).toHaveBeenCalled();
             expect(submitFeedback).not.toHaveBeenCalled();
+        });
+
+        it('clears the chosen area', () => {
+            render(<FeedbackModal visible onClose={jest.fn()} />);
+            pickArea();
+
+            fireEvent.press(cancelButton());
+
+            expect(areaOption(FeedbackArea.Workout)).not.toBeChecked();
         });
     });
 

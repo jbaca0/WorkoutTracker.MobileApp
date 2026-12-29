@@ -13,7 +13,6 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
     useLocalSearchParams: () => mockParams,
     useRouter: () => mockRouter,
-    usePathname: () => '/home',
     useFocusEffect: (cb: () => void) => { const React = require('react'); React.useEffect(cb, []); },
 }));
 
