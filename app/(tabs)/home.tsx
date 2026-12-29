@@ -94,7 +94,7 @@ export default function HomeScreen() {
 
                 {!hasActiveWorkout && todaysWorkout?.template && (
                     <View style={styles.todayCard}>
-                        <Text style={styles.todayLabel}>Today's Workout</Text>
+                        <Text style={styles.todayLabel}>Today&apos;s Workout</Text>
                         <Text style={styles.todayTemplateName}>{todaysWorkout.template.name}</Text>
                         {todaysWorkout.template.exercises.slice(0, 3).map((e, i) => (
                             <Text key={i} style={styles.todayExercise}>
@@ -111,7 +111,7 @@ export default function HomeScreen() {
                         >
                             {startingScheduled
                                 ? <ActivityIndicator color="#fff" />
-                                : <Text style={styles.primaryButtonText}>▶  Start Today's Workout</Text>
+                                : <Text style={styles.primaryButtonText}>▶  Start Today&apos;s Workout</Text>
                             }
                         </Pressable>
                     </View>

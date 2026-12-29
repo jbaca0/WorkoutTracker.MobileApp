@@ -244,7 +244,7 @@ export default function WorkoutScreen() {
                     <View style={styles.dialog}>
                         <Text style={styles.dialogTitle}>Complete Workout?</Text>
                         <Text style={styles.dialogBody}>
-                            This will save your workout with {exercises.length} exercise{exercises.length !== 1 ? 's' : ''}. You won't be able to edit it after.
+                            This will save your workout with {exercises.length} exercise{exercises.length !== 1 ? 's' : ''}. You won&apos;t be able to edit it after.
                         </Text>
                         <View style={styles.dialogActions}>
                             <Pressable style={styles.dialogButtonSecondary} onPress={() => setShowConfirmComplete(false)}>
